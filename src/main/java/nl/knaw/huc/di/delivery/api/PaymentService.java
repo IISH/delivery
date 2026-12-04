@@ -1,14 +1,8 @@
 package nl.knaw.huc.di.delivery.api;
 
 import com.mollie.mollie.Client;
-import com.mollie.mollie.models.components.Amount;
-import com.mollie.mollie.models.components.Locale;
-import com.mollie.mollie.models.components.PaymentLineType;
-import com.mollie.mollie.models.components.PaymentRequest;
-import com.mollie.mollie.models.components.PaymentRequestLines;
-import com.mollie.mollie.models.components.PaymentResponse;
-import com.mollie.mollie.models.components.Security;
-import com.mollie.mollie.models.components.SequenceType;
+import com.mollie.mollie.models.components.*;
+import com.mollie.mollie.models.operations.CreatePaymentRequest;
 import com.mollie.mollie.models.operations.CreatePaymentResponse;
 import com.mollie.mollie.models.operations.GetPaymentRequest;
 import com.mollie.mollie.models.operations.GetPaymentResponse;
@@ -57,18 +51,19 @@ public class PaymentService {
                     .build());
         }
 
-        CreatePaymentResponse response = client.payments().create().paymentRequest(PaymentRequest.builder()
-                        .description("IISH reproduction " + r.getId())
-                        .amount(getAmountFor(r.getTotalPriceWithDiscount()))
-                        .sequenceType(SequenceType.ONEOFF)
-                        .digitalGoods(true)
-                        .redirectUrl(this.baseUrl + "/reproduction/order/redirect")
-                        .cancelUrl(this.baseUrl + "/reproduction/order/cancel")
-                        .webhookUrl(this.baseUrl + "/reproduction/order/webhook")
-                        .locale(Locale.fromValue(r.getRequestLocale().toString()).orElse(Locale.EN_US))
-                        .lines(lines)
-                        .build())
-                .call();
+        final CreatePaymentRequest createPaymentRequest = CreatePaymentRequest.builder().paymentRequest(PaymentRequest.builder()
+            .description("IISH reproduction " + r.getId())
+            .amount(getAmountFor(r.getTotalPriceWithDiscount()))
+            .sequenceType(SequenceType.ONEOFF)
+            .digitalGoods(true)
+            .redirectUrl(String.format("%s/reproduction/order/redirect/%s", this.baseUrl, r.getToken()))
+            .cancelUrl(String.format("%s/reproduction/order/cancel/%s", this.baseUrl, r.getToken()))
+            .webhookUrl(this.baseUrl + "/reproduction/order/webhook")
+            .locale(Locale2.fromValue(r.getRequestLocale().toString()).orElse(Locale2.EN_US))
+            .lines(lines)
+            .build()).build();
+
+        CreatePaymentResponse response = client.payments().create().request(createPaymentRequest).call();
 
         return response.paymentResponse().orElseThrow(() -> new PaymentException(response));
     }
