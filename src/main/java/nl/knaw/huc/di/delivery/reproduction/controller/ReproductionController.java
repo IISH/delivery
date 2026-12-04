@@ -48,6 +48,7 @@ import jakarta.persistence.Tuple;
 import jakarta.persistence.criteria.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.servlet.ModelAndView;
 
 import java.awt.print.PrinterException;
 import java.io.IOException;
@@ -772,8 +773,35 @@ public class ReproductionController extends AbstractRequestController {
      *
      * @return The view to resolve.
      */
-    @RequestMapping(value = "/order/redirect", method = RequestMethod.GET)
-    public String accept() {
+    @RequestMapping(value = "/order/redirect/{token:[a-f0-9]{8}(?:-[a-f0-9]{4}){4}[a-f0-9]{8}}", method = RequestMethod.GET)
+    public Object accept(ModelAndView modelAndView, @PathVariable("token") UUID token) {
+        Reproduction reproduction = reproductionService.getReproductionByToken(token);
+        if (reproduction == null) {
+            LOGGER.error("Order for uuid '{}' does not exist", token);
+
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+
+        final Order order = reproduction.getOrder();
+
+        if (order == null) {
+            // FIXME refund actie starten?
+            LOGGER.error("Order for reproduction with uuid '{}' does not exist", token);
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+
+        if (order.getPayed() == Order.ORDER_LINK_EXPIRED) {
+            // Reset status of the reproduction so the user can create a new order
+            reproduction.setStatus(Reproduction.Status.HAS_ORDER_DETAILS);
+            reproduction.setOrder(null);
+            reproductionService.saveReproduction(reproduction);
+            return String.format("redirect:/reproduction/confirm/%s/%s", reproduction.getId(), reproduction.getToken());
+        }
+
+        if (order.getPayed() != Order.ORDER_PAYED) {
+            return String.format("redirect:/reproduction/confirm/%s/%s", reproduction.getId(), reproduction.getToken());
+        }
+
         return "reproduction_order_redirect";
     }
 
@@ -782,8 +810,8 @@ public class ReproductionController extends AbstractRequestController {
      *
      * @return The view to resolve.
      */
-    @RequestMapping(value = "/order/cancel", method = RequestMethod.GET)
-    public String cancel() {
+    @RequestMapping(value = "/order/cancel/{token:[a-f0-9]{8}(?:-[a-f0-9]{4}){4}[a-f0-9]{8}}", method = RequestMethod.GET)
+    public String cancel(@PathVariable UUID token) {
         return "reproduction_order_cancel";
     }
 
@@ -791,7 +819,7 @@ public class ReproductionController extends AbstractRequestController {
      * The payment web hook
      */
     @RequestMapping(value = "/order/webhook", method = RequestMethod.POST)
-    public ResponseEntity<String> webhook(@RequestParam String id) {
+    public ResponseEntity<String> webhook(@RequestParam String id, @RequestBody String body) {
         LOGGER.debug("/reproduction/order/webhook : Mollie called webhook with payment id {}", id);
 
         // Check the order ...

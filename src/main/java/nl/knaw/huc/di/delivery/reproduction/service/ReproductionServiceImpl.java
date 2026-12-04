@@ -1212,4 +1212,14 @@ public class ReproductionServiceImpl extends AbstractRequestService implements R
     public Page<HoldingReproduction> findAll(CriteriaQuery<HoldingReproduction> cq, Pageable pageable) {
         return holdingReproductionDAO.findAll(cq, pageable);
     }
+
+    @Override
+    public Reproduction getReproductionByToken(UUID token) {
+        final CriteriaBuilder criteriaBuilder = reproductionDAO.getCriteriaBuilder();
+        final CriteriaQuery<Reproduction> criteriaQuery = criteriaBuilder.createQuery(Reproduction.class);
+        final Root<Reproduction> root = criteriaQuery.from(Reproduction.class);
+        criteriaQuery.where(criteriaBuilder.equal(root.get("token"), token.toString()));
+
+        return reproductionDAO.get(criteriaQuery);
+    }
 }
