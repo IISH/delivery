@@ -29,6 +29,7 @@ public class Order {
     public static final int ORDER_PAYED = 1;
     public static final int ORDER_REFUND = 2;
     public static final int ORDER_LINK_EXPIRED = 3;
+    public static final int ORDER_PAYMENT_CANCELED = 4;
 
   /**
      * The Order's id.
@@ -319,6 +320,8 @@ public class Order {
             this.payed = this.refundedAmount >= this.amount ? ORDER_REFUND : ORDER_PAYED;
         } else if (payment.status() == EXPIRED) {
             this.payed = ORDER_LINK_EXPIRED;
+        } else if (payment.status() == CANCELED) {
+          this.payed = ORDER_PAYMENT_CANCELED;
         }
         else {
             this.payed = ORDER_NOT_PAYED;

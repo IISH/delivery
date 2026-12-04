@@ -777,7 +777,7 @@ public class ReproductionController extends AbstractRequestController {
     public Object accept(ModelAndView modelAndView, @PathVariable("token") UUID token) {
         Reproduction reproduction = reproductionService.getReproductionByToken(token);
         if (reproduction == null) {
-            LOGGER.error("Order for uuid '{}' does not exist", token);
+            LOGGER.error("Reproduction for uuid '{}' does not exist", token);
 
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
@@ -811,7 +811,16 @@ public class ReproductionController extends AbstractRequestController {
      * @return The view to resolve.
      */
     @RequestMapping(value = "/order/cancel/{token:[a-f0-9]{8}(?:-[a-f0-9]{4}){4}[a-f0-9]{8}}", method = RequestMethod.GET)
-    public String cancel(@PathVariable UUID token) {
+    public Object cancel(@PathVariable UUID token) {
+        Reproduction reproduction = reproductionService.getReproductionByToken(token);
+        if (reproduction == null) {
+            LOGGER.error("Reproduction for uuid '{}' does not exist", token);
+
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+        reproduction.setStatus(Reproduction.Status.CANCELLED);
+        reproductionService.saveReproduction(reproduction);
+
         return "reproduction_order_cancel";
     }
 
