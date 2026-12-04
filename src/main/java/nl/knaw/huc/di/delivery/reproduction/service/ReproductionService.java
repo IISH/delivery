@@ -3,7 +3,6 @@ package nl.knaw.huc.di.delivery.reproduction.service;
 import nl.knaw.huc.di.delivery.record.entity.Holding;
 import nl.knaw.huc.di.delivery.record.entity.Record;
 import nl.knaw.huc.di.delivery.reproduction.entity.*;
-import nl.knaw.huc.di.delivery.reproduction.entity.*;
 import nl.knaw.huc.di.delivery.reproduction.util.ReproductionStandardOptions;
 import nl.knaw.huc.di.delivery.request.service.ClosedException;
 import nl.knaw.huc.di.delivery.request.service.NoHoldingsException;
@@ -17,6 +16,7 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import java.awt.print.PrinterException;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Interface representing the service of the Reproduction package.
@@ -328,4 +328,6 @@ public interface ReproductionService {
     Reproduction getActiveFor(Holding h);
 
     Page<HoldingReproduction> findAll(CriteriaQuery<HoldingReproduction> cq, Pageable pageable);
+
+    Reproduction getReproductionByToken(UUID token);
 }
